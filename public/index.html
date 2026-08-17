@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>ワードウルフ ONLINE — オンライン対戦</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="bg-vignette"></div>
+
+<div class="top-controls">
+  <button id="btn-help" class="icon-btn" title="遊び方">?</button>
+  <button id="btn-mute" class="icon-btn" title="音声のオン/オフ">🔊</button>
+</div>
+
+<div id="nico-comments-layer"></div>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-suit">🐺</span>
+    <h1>ワードウルフ<span class="brand-sub">WORD WOLF ONLINE</span></h1>
+    <span class="brand-suit">🐑</span>
+  </div>
+  <p class="brand-tagline">最大20人。誰が人狼か、会話だけで見破れ。</p>
+</header>
+
+<!-- ロビー画面 -->
+<section id="screen-lobby" class="screen active">
+  <div class="card-panel entrance">
+    <div class="panel-emblem">🐺</div>
+    <h2>部屋に入る</h2>
+    <p class="hint">パスコードを入力してください。存在しなければ新しい部屋が作られます。<br />最大20人まで参加でき、人数がそろわなくてもホストがいつでも開始できます。</p>
+    <form id="join-form">
+      <label>
+        お名前
+        <input type="text" id="input-name" maxlength="16" placeholder="例）たろう" required />
+      </label>
+
+      <div class="avatar-field">
+        <span class="avatar-field-label">アイコン</span>
+        <div class="avatar-preview-row">
+          <div id="avatar-preview" class="avatar avatar-preview skin-gold"><span class="avatar-icon">🐺</span></div>
+          <div class="avatar-picker-actions">
+            <button type="button" id="btn-upload-avatar" class="btn-copy">🖼 画像をアップロード</button>
+            <button type="button" id="btn-remove-avatar" class="btn-copy" style="display:none">元に戻す</button>
+            <input type="file" id="input-avatar-file" accept="image/*" style="display:none" />
+          </div>
+        </div>
+        <div class="skin-row" id="skin-row"></div>
+      </div>
+
+      <label>
+        パスコード（部屋の合言葉）
+        <input type="text" id="input-passcode" maxlength="24" placeholder="例）yoru-no-mura" required />
+      </label>
+      <button type="submit" class="btn-primary">入室する / 部屋を作る</button>
+    </form>
+    <p id="lobby-error" class="error"></p>
+  </div>
+</section>
+
+<!-- 待機画面（ホストがお題・陣営・時間を設定） -->
+<section id="screen-waiting" class="screen">
+  <div class="card-panel entrance wide-panel">
+    <div class="panel-emblem spin-slow">🐺</div>
+    <h2>参加者を待っています…</h2>
+    <p class="hint passcode-row">
+      合言葉（パスコード）: <span id="waiting-passcode" class="passcode-badge"></span>
+      <button id="btn-copy-link" class="btn-copy" type="button">🔗 招待リンクをコピー</button>
+    </p>
+    <p class="hint">リンク（またはパスコード）をみんなに伝えて入室してもらいましょう。最大20人まで、人数が集まっていなくても3人以上ならホストがいつでも開始できます。</p>
+
+    <ul id="waiting-list" class="player-list"></ul>
+    <p id="waiting-count" class="hint waiting-count-text"></p>
+
+    <div id="host-setup" class="host-setup" style="display:none">
+      <div class="setup-block">
+        <h3>お題を決める</h3>
+        <div class="topic-inputs">
+          <label>
+            村人ワード（多数派）
+            <input type="text" id="input-village-word" maxlength="20" placeholder="例）犬" />
+          </label>
+          <label>
+            人狼ワード（少数派）
+            <input type="text" id="input-wolf-word" maxlength="20" placeholder="例）猫" />
+          </label>
+        </div>
+        <div class="setup-actions">
+          <button type="button" id="btn-save-topic" class="btn-copy">この内容で確定</button>
+          <button type="button" id="btn-random-topic" class="btn-copy">🎲 ランダムお題</button>
+        </div>
+        <p id="topic-setup-status" class="setup-status"></p>
+      </div>
+
+      <div class="setup-block">
+        <h3>議論の時間</h3>
+        <div class="setup-actions">
+          <button type="button" class="btn-copy discussion-preset" data-seconds="60">1分</button>
+          <button type="button" class="btn-copy discussion-preset" data-seconds="180">3分</button>
+          <button type="button" class="btn-copy discussion-preset" data-seconds="300">5分</button>
+          <button type="button" class="btn-copy discussion-preset" data-seconds="600">10分</button>
+          <label class="inline-number-label">
+            秒数を直接指定
+            <input type="number" id="input-discussion-seconds" min="30" max="1800" step="10" />
+          </label>
+        </div>
+      </div>
+
+      <div class="setup-block">
+        <h3>陣営を振り分ける<span class="card-settings-note">（人狼にしたい人をタップ）</span></h3>
+        <div class="setup-actions">
+          <label class="inline-number-label">
+            人狼の人数
+            <input type="number" id="input-random-wolf-count" min="1" value="1" />
+          </label>
+          <button type="button" id="btn-random-wolves" class="btn-copy">🎲 ランダムに割り振る</button>
+          <button type="button" id="btn-clear-wolves" class="btn-copy">全員村人に戻す</button>
+        </div>
+        <div id="faction-grid" class="faction-grid"></div>
+        <p id="faction-summary" class="setup-status"></p>
+      </div>
+    </div>
+
+    <button id="btn-start-game" class="btn-primary" type="button" style="display:none">ゲームを始める</button>
+    <p id="waiting-host-hint" class="hint waiting-count-text" style="display:none"></p>
+    <button id="btn-waiting-leave" class="btn-secondary">部屋を出る</button>
+  </div>
+</section>
+
+<!-- ゲーム画面（お題確認・議論・投票・逆転チャンスをまとめて表示） -->
+<section id="screen-game" class="screen">
+  <div class="game-wrap">
+    <div class="phase-banner" id="phase-banner">-</div>
+
+    <!-- お題確認フェーズ -->
+    <div id="phase-topic" class="phase-block" style="display:none">
+      <div class="word-card" id="topic-word-card">
+        <div class="word-card-label">あなたのワード</div>
+        <div class="word-card-main" id="topic-word-text">-</div>
+      </div>
+      <p id="topic-wolf-count-badge" class="wolf-count-badge"></p>
+      <div id="topic-host-controls" class="host-controls" style="display:none">
+        <button id="btn-start-discussion" class="btn-primary" type="button">議論を始める</button>
+      </div>
+      <p id="topic-wait-message" class="hint waiting-count-text"></p>
+    </div>
+
+    <!-- 議論フェーズ -->
+    <div id="phase-discussion" class="phase-block" style="display:none">
+      <div class="word-card small-word-card">
+        <div class="word-card-label">あなたのワード</div>
+        <div class="word-card-main" id="discussion-word-text">-</div>
+      </div>
+      <div class="timer-display" id="discussion-timer">--:--</div>
+      <p class="hint" style="text-align:center">自分のワードを直接言わずに、質問や説明で誰が人狼か探りましょう。</p>
+      <div id="discussion-host-controls" class="host-controls" style="display:none">
+        <button id="btn-end-discussion" class="btn-secondary" type="button">議論を終えて投票へ</button>
+      </div>
+    </div>
+
+    <!-- 投票フェーズ -->
+    <div id="phase-voting" class="phase-block" style="display:none">
+      <p id="voting-round-label" class="wolf-count-badge"></p>
+      <div class="timer-display" id="voting-timer">--:--</div>
+      <p class="hint" style="text-align:center">人狼だと思う人を1人選んでください（投票先は変更できます）。</p>
+      <div id="voting-candidates" class="voting-candidates"></div>
+      <div id="voting-history" class="voting-history"></div>
+    </div>
+
+    <!-- 人狼の逆転チャンス -->
+    <div id="phase-wolfguess" class="phase-block" style="display:none">
+      <p id="wolfguess-title" class="wolf-count-badge"></p>
+      <div class="timer-display" id="wolfguess-timer">--:--</div>
+      <div id="wolfguess-self-area" class="wolfguess-self-area" style="display:none">
+        <p class="hint" style="text-align:center">あなたは人狼として見破られました。村人のワードを当てれば逆転勝利です！</p>
+        <form id="wolfguess-form">
+          <input type="text" id="input-wolfguess" maxlength="30" placeholder="村人のワードを入力…" autocomplete="off" />
+          <button type="submit" class="btn-primary btn-small">回答する</button>
+        </form>
+      </div>
+      <p id="wolfguess-others-wait" class="hint waiting-count-text"></p>
+      <p id="wolfguess-submitted-text" class="wolfguess-answer" style="display:none"></p>
+      <div id="wolfguess-host-judge" class="host-controls" style="display:none">
+        <p class="hint" style="text-align:center">回答が正解かどうかをホストが判定してください。</p>
+        <div class="modal-actions">
+          <button id="btn-wolfguess-incorrect" class="btn-secondary" type="button">不正解</button>
+          <button id="btn-wolfguess-correct" class="btn-primary" type="button">正解</button>
+        </div>
+      </div>
+    </div>
+
+    <form id="chat-form" class="chat-form">
+      <input type="text" id="chat-input" maxlength="40" placeholder="コメントを送る…" autocomplete="off" />
+      <button type="submit" class="btn-primary btn-small">送信</button>
+    </form>
+  </div>
+
+  <aside class="side-panel">
+    <div class="score-board" id="status-board"></div>
+    <div class="log-panel">
+      <h3>ログ</h3>
+      <ul id="log-list"></ul>
+    </div>
+    <button id="btn-abandon" class="btn-secondary btn-abandon" type="button">🚪 試合を中断してロビーに戻る</button>
+  </aside>
+</section>
+
+<!-- 結果画面 -->
+<section id="screen-result" class="screen">
+  <div class="card-panel result-panel">
+    <div class="result-icon" id="result-icon">🏆</div>
+    <h2 id="result-winner-title">ゲーム終了！</h2>
+    <p id="result-word-reveal" class="wolf-count-badge"></p>
+    <ul id="result-rankings" class="result-rankings"></ul>
+
+    <div class="rematch-box">
+      <button id="btn-rematch" class="btn-primary">もう一度遊ぶ（同じメンバーで）</button>
+      <p id="rematch-status" class="hint rematch-status"></p>
+      <ul id="rematch-list" class="rematch-list"></ul>
+    </div>
+
+    <button id="btn-replay" class="btn-secondary">タイトルに戻る</button>
+  </div>
+</section>
+
+<div id="confetti-layer"></div>
+<div id="toast-container" class="toast-container"></div>
+
+<div id="effect-flash" class="effect-flash"></div>
+<div id="effect-rays" class="effect-rays"></div>
+<div id="effect-text" class="effect-text-wrap">
+  <div id="effect-text-main" class="effect-text-main"></div>
+  <div id="effect-text-sub" class="effect-text-sub"></div>
+</div>
+
+<div id="reconnect-overlay" class="reconnect-overlay" style="display:none">
+  <div class="reconnect-box">
+    <div class="panel-emblem spin-slow">🐺</div>
+    <div>前回の続きに再接続しています…</div>
+  </div>
+</div>
+
+<div id="help-modal" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <button id="btn-help-close" class="modal-close" type="button">×</button>
+    <h2>遊び方</h2>
+    <div class="modal-content">
+      <p>1. 「お名前」と、みんなで決めた同じ「パスコード」を入室します。最大20人まで参加でき、最初に入室した人が「ホスト」になります。3人以上集まっていれば、人数が20人に届いていなくてもホストはいつでも開始できます。</p>
+      <p>2. 待機画面でホストが「村人ワード」と「人狼ワード」（似ているけど違う言葉）を決め、参加者それぞれを村人陣営・人狼陣営のどちらかに振り分けます（人狼は1人でも複数人でもOK）。議論の時間（秒数）もホストが設定します。</p>
+      <p>3. ホストが「ゲームを始める」を押すと、各自の画面に「自分のワードだけ」が表示されます。自分が村人か人狼かは分かりません — 他の人と話してみて、みんなと同じワードを持っていそうか探りましょう。</p>
+      <p>4. ホストが「議論を始める」を押すとタイマーがスタートします。声に出して（またはビデオ通話などで）話し合い、自分のワードを直接言わずに、誰が違うワードを持っていそうか（＝人狼か）を探ります。</p>
+      <p>5. 議論が終わると投票タイムです。人狼だと思う人を1人選んで投票してください。30秒以内に投票しないと、自動的にランダムな相手へ投票されてしまいます。</p>
+      <p>6. 同率で1位が決まらなかった場合は、同率だった人たちだけを対象にした決選投票になります（これも30秒以内）。</p>
+      <p>7. 投票の結果、村人に疑われた人が人狼だった場合、その人狼には「村人のワードを当てれば逆転勝利」のチャンスが与えられます（30秒以内に回答、正解かどうかはホストが判定します）。逆転に失敗すれば村人側の勝ち、疑われた人が村人だった場合はその時点で人狼側の勝ちです。</p>
+      <p>8. 結果画面では、全員の正体（村人／人狼）と両方のワードが公開されます。「もう一度遊ぶ」を選ぶと、同じメンバーのまま待機画面に戻り、次のラウンドのお題・陣営をホストが設定し直せます。</p>
+      <p>9. 画面下のコメント欄から、対局中に一言メッセージを流せます（右から左に流れて消えます）。都合が悪くなったら「試合を中断してロビーに戻る」ボタンでいつでも終了できます。</p>
+      <p>10. 通信が切れたりページを間違えて閉じても、同じパスコードでもう一度開けば自動的に元の席へ戻れます（自分のワードも再表示されます）。</p>
+    </div>
+  </div>
+</div>
+
+<div id="abandon-confirm-modal" class="modal-overlay" style="display:none">
+  <div class="modal-box modal-box-small">
+    <h2>試合を中断しますか？</h2>
+    <p class="hint" style="text-align:center">中断すると、この対局はここで終了し、全員がロビーに戻ります。この操作は取り消せません。</p>
+    <div class="modal-actions">
+      <button id="btn-abandon-cancel" class="btn-secondary" type="button">キャンセル</button>
+      <button id="btn-abandon-confirm" class="btn-primary btn-danger" type="button">中断してロビーに戻る</button>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="client.js"></script>
+</body>
+</html>
